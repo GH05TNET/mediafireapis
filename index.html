@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediaFire Pro Downloader</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --primary: #0070f3; --bg: #0f172a; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background: var(--bg); height: 100vh; display: flex; justify-content: center; align-items: center; color: white; padding: 20px; }
+        .card { background: rgba(255,255,255,0.05); backdrop-filter: blur(10px); padding: 30px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.1); width: 100%; max-width: 450px; text-align: center; }
+        h2 { margin-bottom: 20px; color: var(--primary); }
+        input { width: 100%; padding: 12px; border-radius: 8px; border: none; background: rgba(0,0,0,0.3); color: white; margin-bottom: 15px; outline: none; border: 1px solid #334155; }
+        button { width: 100%; padding: 12px; border-radius: 8px; border: none; background: var(--primary); color: white; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        button:disabled { background: #334155; cursor: not-allowed; }
+        #result { margin-top: 20px; display: none; background: rgba(255,255,255,0.05); padding: 15px; border-radius: 10px; border: 1px solid #10b981; }
+        .dl-btn { display: block; background: #10b981; color: white; text-decoration: none; padding: 10px; margin-top: 10px; border-radius: 5px; font-weight: bold; }
+        .loader { border: 3px solid #f3f3f3; border-top: 3px solid var(--primary); border-radius: 50%; width: 20px; height: 20px; animation: spin 1s linear infinite; display: inline-block; vertical-align: middle; margin-right: 10px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2><i class="fab fa-medium"></i> MediaFire DL</h2>
+    <input type="text" id="mf-url" placeholder="Paste MediaFire Link Here...">
+    <button id="get-btn">Extract Direct Link</button>
+
+    <div id="result">
+        <p id="f-name" style="font-weight: bold; word-break: break-all;"></p>
+        <p id="f-size" style="font-size: 0.8rem; color: #94a3b8; margin: 5px 0;"></p>
+        <a href="" id="f-link" class="dl-btn">Download Now</a>
+    </div>
+</div>
+
+<script>
+    const btn = document.getElementById('get-btn');
+    const resultDiv = document.getElementById('result');
+
+    btn.addEventListener('click', async () => {
+        const url = document.getElementById('mf-url').value.trim();
+        if(!url) return alert("Please enter a URL");
+
+        // UI Reset
+        btn.disabled = true;
+        btn.innerHTML = '<span class="loader"></span> Fetching...';
+        resultDiv.style.display = 'none';
+
+        try {
+            // Humne yahan "AllOrigins" proxy add ki hai jo CORS error ko solve karta hai
+            const targetApi = `https://apis.davidcyriltech.my.id/mediafire?url=${encodeURIComponent(url)}`;
+            const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(targetApi)}`;
+
+            const response = await fetch(proxyUrl);
+            const rawData = await response.json();
+            
+            // AllOrigins ka data 'contents' field mein string bankar aata hai, usse parse karna padta hai
+            const data = JSON.parse(rawData.contents);
+
+            if(data.success || data.result) {
+                const res = data.result;
+                document.getElementById('f-name').innerText = res.filename;
+                document.getElementById('f-size').innerText = "Size: " + (res.size || 'N/A');
+                document.getElementById('f-link').href = res.download;
+                
+                resultDiv.style.display = 'block';
+            } else {
+                alert("API Error: Link extract nahi ho paya.");
+            }
+        } catch (err) {
+            console.error(err);
+            alert("Connection Error! Ho sakta hai API down ho ya internet issue ho.");
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = 'Extract Direct Link';
+        }
+    });
+</script>
+
+</body>
+</html>
